@@ -13,7 +13,7 @@ ENV GOPATH=/tmp/gocode
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Update and confirm deps
-RUN apt-get update && apt-get -y dist-upgrade && apt-get -y install build-essential
+RUN apt-get update && apt-get -y dist-upgrade && apt-get -y install build-essential libudev-dev libpcsclite-dev
 
 # Build and copy final result
 RUN make
@@ -33,7 +33,7 @@ COPY --from=build /tmp/gocode/src/github.com/Cloud-Foundations/keymaster/cmd/key
 # Perform update and clear cache
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update
-RUN apt-get -y --no-install-recommends install procps apache2-utils ca-certificates dumb-init
+RUN apt-get -y --no-install-recommends install procps apache2-utils ca-certificates dumb-init libpcsclite1 libudev1
 RUN apt-get -y dist-upgrade && rm -rf /var/cache/apt/*
 
 # Expose web and LDAP ports
