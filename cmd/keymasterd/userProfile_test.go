@@ -298,4 +298,6 @@ func TestKnownProfileReserialize(t *testing.T) {
 	require.Equal(t, profile.WebAuthnCredentials(),
 		loadedProfile.WebAuthnCredentials())
 	state.dbDone <- struct{}{}
+	//TODO: This sleep should not be neded
+	time.Sleep(time.Millisecond * 50)
 }
