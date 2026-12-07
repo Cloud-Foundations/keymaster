@@ -1,7 +1,7 @@
 # Cryptography in Keymaster
 
 Keymaster project uses cryptography in many places. Given recent work and [advisories][NSA Advisory Dec 2026] 
-regarding crytography in general is worth documenting how we use assymetric cryptography and what are we doing and planning to do. We use in in general. This document only refers to the use of asymetric cryptography.
+is worth documenting how we use assymetric cryptography and what are we doing and planning to do. We use in in general. This document currently will not address the use of symmetric cryptography.
 
 ## Key Exchange
 Keymaster uses TLS for is transport security.  Today we allow TLS 1.2 and 1.3 but with a specified list
@@ -16,9 +16,10 @@ and our JWT tokens.
 For our own signing operations we dont want to migrate too quickly to larger keys as this has performance implicaitons.
 The performance impact ss notable in specially for yubikeys and remote signers. 
 
-As support for ML-DSA becomes more prevalent we will start with experimentation using this as the main signer. Golang currently has support for ML-DSA signers in x509 certificates. However there is no support for ssh certificates in the current [specification][ssh certs].
+As support for ML-DSA becomes more prevalent we will start with experimentation using this as the main signer. Golang currently has support for ML-DSA signers in x509 certificates. In ssh there is no support for ssh certificates in the current [specification](https://datatracker.ietf.org/doc/html/draft-miller-ssh-cert-01). However the latest build does contain support for " mldsa44-ed25519|mldsa87-p384". Which differs from the raw mldsa support on golang x509. 
 
-Regaring TLS peer authentication we are bound by support of the OS and golang.
+At the server side we will stop allowing certificates with P-256 public keys in the near future. Deprecation of Ed25519 as signer is planned on early 2027.
+
 
 ## Data encryption
 Today we only use RSA (RSA-OAEP) encryption to protect our TOTP seeds from the Database administrators. We want to change this scheme into a symmetric scheme, but that is still in the long term planning as there is not even a design yet.
