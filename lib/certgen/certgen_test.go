@@ -525,22 +525,21 @@ func TestValidatePublicStrengthKey(t *testing.T) {
 	}
 }
 
-func setupX509Generator(t *testing.T) (interface{}, *x509.Certificate, crypto.Signer) {
+func setupX509Generator(t *testing.T, caPEMKey string) (interface{}, *x509.Certificate, crypto.Signer) {
 	userPub, err := getPubKeyFromPem(testUserPEMPublicKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	//caPriv, err := getPrivateKeyFromPem(testSignerPrivateKey)
-	caPriv, err := GetSignerFromPEMBytes([]byte(testSignerPrivateKey))
+	caPriv, err := GetSignerFromPEMBytes([]byte(caPEMKey))
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	caCertBlock, _ := pem.Decode([]byte(testSignerX509Cert))
-	if caCertBlock == nil || caCertBlock.Type != "CERTIFICATE" {
+	derBytes, err := GenSelfSignedCACert("testcert", "some org", caPriv)
+	if err != nil {
 		t.Fatal(err)
 	}
-	caCert, err := x509.ParseCertificate(caCertBlock.Bytes)
+	caCert, err := x509.ParseCertificate(derBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -558,30 +557,36 @@ func derBytesCertToCertAndPem(derBytes []byte) (*x509.Certificate, string, error
 
 // GenUserX509Cert(userName string, userPubkey string, caCertString string, caPrivateKeyString string)
 func TestGenUserX509CertGoodNoRealm(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	caPEMKeys := []string{
+		testSignerPrivateKey,
+		testMLDSA65PrivateKeySeedOnly,
+	}
+	for _, caPem := range caPEMKeys {
+		userPub, caCert, caPriv := setupX509Generator(t, caPem)
 
-	groups := []string{"group0", "group1"}
-	derCert, err := GenUserX509Cert("username", userPub, caCert, caPriv, nil,
-		testDuration, groups, nil, nil, testlogger.New(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cert, pemCert, err := derBytesCertToCertAndPem(derCert)
-	t.Logf("got '%s'", pemCert)
-	if cert.Subject.CommonName != "username" {
-		t.Fatalf("Subject.CommonName: %s != username\n",
-			cert.Subject.CommonName)
-	}
-	groupsMap, err := x509util.GetGroupList(cert)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(groupsMap) != len(groups) {
-		t.Fatalf("number of groups: %d != %d\n", len(groupsMap), len(groups))
-	}
-	for _, group := range groups {
-		if _, ok := groupsMap[group]; !ok {
-			t.Fatalf("group: \"%s\" not present in certificate\n", group)
+		groups := []string{"group0", "group1"}
+		derCert, err := GenUserX509Cert("username", userPub, caCert, caPriv, nil,
+			testDuration, groups, nil, nil, testlogger.New(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert, pemCert, err := derBytesCertToCertAndPem(derCert)
+		t.Logf("got '%s'", pemCert)
+		if cert.Subject.CommonName != "username" {
+			t.Fatalf("Subject.CommonName: %s != username\n",
+				cert.Subject.CommonName)
+		}
+		groupsMap, err := x509util.GetGroupList(cert)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(groupsMap) != len(groups) {
+			t.Fatalf("number of groups: %d != %d\n", len(groupsMap), len(groups))
+		}
+		for _, group := range groups {
+			if _, ok := groupsMap[group]; !ok {
+				t.Fatalf("group: \"%s\" not present in certificate\n", group)
+			}
 		}
 	}
 
@@ -594,7 +599,7 @@ func TestGenUserX509CertGoodNoRealm(t *testing.T) {
 }
 
 func TestGenx509CertGoodWithRealm(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	userPub, caCert, caPriv := setupX509Generator(t, testSignerPrivateKey)
 	/*
 	 */
 	realm := "EXAMPLE.COM"
