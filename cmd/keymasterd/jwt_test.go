@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/jwt"
 )
 
 func testPublicToPreferedJoseSigAlgo(t *testing.T) {

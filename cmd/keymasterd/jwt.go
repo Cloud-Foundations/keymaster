@@ -11,9 +11,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/cryptosigner"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/cryptosigner"
+	"github.com/go-jose/go-jose/v5/jwt"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/exp/maps"
 )
