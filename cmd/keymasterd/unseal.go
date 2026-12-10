@@ -142,6 +142,10 @@ func (state *RuntimeState) unsealCA(password []byte, clientName string) error {
 	if err != nil {
 		return err
 	}
+	err = state.validatePrimarySigner()
+	if err != nil {
+		return err
+	}
 	state.signerPublicKeyToKeymasterKeys()
 	if sendMessage {
 		state.SignerIsReady <- true

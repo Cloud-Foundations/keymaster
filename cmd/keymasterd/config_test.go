@@ -139,5 +139,43 @@ func TesrParseExternalSigners(t *testing.T) {
 			t.Fatalf("should have failed wtih config=%+v", extConfig)
 		}
 	}
+}
 
+func TestValidatePrimarySigner(t *testing.T) {
+	// Nil signer must always fail
+	var nilState RuntimeState
+	if err := nilState.validatePrimarySigner(); err == nil {
+		t.Fatalf("nil signer should have failed validation")
+	}
+
+	testVectors := []struct {
+		name        string
+		privateKey  string
+		allowMLDSA  bool
+		expectValid bool
+	}{
+		{"rsa", testSignerPrivateKey, false, true},
+		{"rsa-mldsa-allowed", testSignerPrivateKey, true, true},
+		{"ecdsa-p384", pkcs8ecPrivateKey, false, true},
+		{"ed25519", pkcs8Ed25519PrivateKey, false, true},
+		{"mldsa65-not-allowed", testMLDSA65PrivateKeySeedOnly, false, false},
+		{"mldsa65-allowed", testMLDSA65PrivateKeySeedOnly, true, true},
+	}
+	for _, tv := range testVectors {
+		t.Run(tv.name, func(t *testing.T) {
+			signer, err := getSignerFromPEMBytes([]byte(tv.privateKey))
+			if err != nil {
+				t.Fatalf("cannot parse private key: %s", err)
+			}
+			state := RuntimeState{Signer: signer}
+			state.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner = tv.allowMLDSA
+			err = state.validatePrimarySigner()
+			if tv.expectValid && err != nil {
+				t.Fatalf("expected valid signer, got err=%s", err)
+			}
+			if !tv.expectValid && err == nil {
+				t.Fatalf("expected validation failure, got success")
+			}
+		})
+	}
 }
