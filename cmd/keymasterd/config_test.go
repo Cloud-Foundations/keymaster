@@ -141,9 +141,10 @@ func TesrParseExternalSigners(t *testing.T) {
 	}
 }
 
+// Mostly Written by claude (opus 5.5)
 func TestValidatePrimarySigner(t *testing.T) {
 	// Nil signer must always fail
-	var nilState RuntimeState
+	nilState := RuntimeState{logger: testlogger.New(t)}
 	if err := nilState.validatePrimarySigner(); err == nil {
 		t.Fatalf("nil signer should have failed validation")
 	}
@@ -167,7 +168,12 @@ func TestValidatePrimarySigner(t *testing.T) {
 			if err != nil {
 				t.Fatalf("cannot parse private key: %s", err)
 			}
-			state := RuntimeState{Signer: signer}
+			//state := RuntimeState{Signer: signer}
+			state := RuntimeState{
+				Signer: signer,
+				logger: testlogger.New(t),
+			}
+
 			state.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner = tv.allowMLDSA
 			err = state.validatePrimarySigner()
 			if tv.expectValid && err != nil {

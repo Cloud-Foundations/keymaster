@@ -353,6 +353,7 @@ func warnInsecureConfiguration(state *RuntimeState) {
 
 func (state *RuntimeState) loadSignersFromPemData(signerPem, ed25519Pem []byte) error {
 	if ed25519Pem != nil && len(ed25519Pem) > 0 {
+		state.logger.Printf("%s", weakECCKeyWarning)
 		edSigner, err := getSignerFromPEMBytes(ed25519Pem)
 		if err != nil {
 			return err
@@ -500,6 +501,8 @@ func (state *RuntimeState) loadExternalSigners() error {
 
 }
 
+const weakECCKeyWarning = "WARNING: ECC keys less than 392 bits are no longer recomended. Please migrate ASAP"
+
 func (server *RuntimeState) validatePrimarySigner() error {
 	if server.Signer == nil {
 		return fmt.Errorf("invalid setup")
@@ -525,12 +528,12 @@ func (server *RuntimeState) validatePrimarySigner() error {
 			return fmt.Errorf("ecdsa key too weak")
 		}
 		if k.Curve.Params().BitSize < 392 {
-			server.logger.Printf("Warning: weakish signer (according to NSA), start building migration plan")
+			server.logger.Printf("%s", weakECCKeyWarning)
 		}
 		server.logger.Debugf(3, "Signer type ecdsa keysize(bits)=%d", k.Params().BitSize)
 		return nil
 	case *ed25519.PublicKey, ed25519.PublicKey:
-		// TODO: figure out our story by early 2027
+		server.logger.Printf("%s", weakECCKeyWarning)
 		return nil
 	case *mldsa.PublicKey:
 		if server.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner {
