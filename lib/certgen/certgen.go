@@ -456,7 +456,6 @@ func GenUserX509Cert(userName string, userPub interface{},
 	addExtraExtension(&template, serviceMethodListExtension, "service methods",
 		logger)
 	addExtraExtension(&template, sanExtension, "Kerberos SAN", logger)
-	logger.Printf("extensions generated")
 
 	return x509.CreateCertificate(rand.Reader, &template, caCert, userPub, caPriv)
 }
