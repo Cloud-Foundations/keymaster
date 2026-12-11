@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"golang.org/x/crypto/openpgp"
-	"golang.org/x/crypto/openpgp/armor"
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/armor"
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
 )
 
 func PGPDecryptArmoredBytes(cipherText []byte, password []byte) ([]byte, error) {
@@ -20,14 +21,17 @@ func PGPDecryptArmoredBytes(cipherText []byte, password []byte) ([]byte, error) 
 		// If the given passphrase isn't correct, the function will be called
 		// again, forever.
 		// This method will fail fast.
-		// Ref: https://godoc.org/golang.org/x/crypto/openpgp#PromptFunction
+		// Ref: https://pkg.go.dev/github.com/ProtonMail/go-crypto/openpgp#PromptFunction
 		if failed {
 			return nil, fmt.Errorf("decryption failed")
 		}
 		failed = true
 		return password, nil
 	}
-	md, err := openpgp.ReadMessage(armorBlock.Body, nil, prompt, nil)
+	// Allow messages without integrity protection (MDC) so that CA key
+	// files encrypted with older tools can still be decrypted.
+	config := &packet.Config{InsecureAllowUnauthenticatedMessages: true}
+	md, err := openpgp.ReadMessage(armorBlock.Body, nil, prompt, config)
 	if err != nil {
 		return nil, fmt.Errorf("cannot decrypt key: %s", err)
 	}
