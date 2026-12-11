@@ -7,6 +7,7 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -38,6 +39,7 @@ import (
 	"github.com/Cloud-Foundations/golib/pkg/watchdog"
 	"github.com/Cloud-Foundations/keymaster/keymasterd/admincache"
 	"github.com/Cloud-Foundations/keymaster/lib/authenticators/okta"
+	"github.com/Cloud-Foundations/keymaster/lib/certgen"
 	"github.com/Cloud-Foundations/keymaster/lib/cryptoutils"
 	"github.com/Cloud-Foundations/keymaster/lib/pwauth/command"
 	"github.com/Cloud-Foundations/keymaster/lib/pwauth/htpassword"
@@ -69,6 +71,10 @@ type sshExtension struct {
 
 type sshCertConfig struct {
 	Extensions []sshExtension `yaml:"extensions"`
+}
+
+type experimentalFeaturesConfig struct {
+	AllowMLSDAPrimarySigner bool `yaml:"allow_mldsa_as_primary_signer"`
 }
 
 type baseConfig struct {
@@ -107,6 +113,8 @@ type baseConfig struct {
 	PasswordAttemptGlobalRateLimit  rate.Limit           `yaml:"password_attempt_global_rate_limit"`
 	SSHCertConfig                   sshCertConfig        `yaml:"ssh_cert_config"`
 	ExternalSignerConf              ExternalSignerConfig `yaml:"external_signer_config"`
+
+	ExperimentalFeaturesConf experimentalFeaturesConfig `yaml:"experimental_features"`
 }
 
 type awsCertsConfig struct {
@@ -492,6 +500,49 @@ func (state *RuntimeState) loadExternalSigners() error {
 
 }
 
+func (server *RuntimeState) validatePrimarySigner() error {
+	if server.Signer == nil {
+		return fmt.Errorf("invalid setup")
+	}
+	pub := server.Signer.Public()
+	validStrenght, err := certgen.ValidatePublicKeyStrength(pub)
+	if err != nil {
+		return fmt.Errorf("Error validating signer strenght %w", err)
+	}
+	if !validStrenght {
+		return fmt.Errorf("key not strong enough")
+	}
+	// Validaet pubkey only checks allowance
+	// for key to be signed. We do some extra
+	// checks for signing keys
+	switch k := pub.(type) {
+	case *rsa.PublicKey:
+		// TODO.. probably add a 3k check here
+		return nil
+	case *ecdsa.PublicKey:
+		// TODO: check for the actual curves used
+		if k.Curve.Params().BitSize < 255 {
+			return fmt.Errorf("ecdsa key too weak")
+		}
+		if k.Curve.Params().BitSize < 392 {
+			server.logger.Printf("Warning: weakish signer (according to NSA), start building migration plan")
+		}
+		server.logger.Debugf(3, "Signer type ecdsa keysize(bits)=%d", k.Params().BitSize)
+		return nil
+	case *ed25519.PublicKey, ed25519.PublicKey:
+		// TODO: figure out our story by early 2027
+		return nil
+	case *mldsa.PublicKey:
+		if server.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner {
+			return nil
+		}
+		return fmt.Errorf("MLDSA key, but key not allowed")
+	default:
+		return fmt.Errorf("invalid primary signer")
+	}
+
+}
+
 // Loads the verifies consistency of signers and loads them if plaintext
 // or starts the autounselaing if encrypted
 func (state *RuntimeState) tryLoadAndVerifySigners() error {
@@ -536,6 +587,10 @@ func (state *RuntimeState) tryLoadAndVerifySigners() error {
 			return err
 		}
 
+	}
+	err := state.validatePrimarySigner()
+	if err != nil {
+		return err
 	}
 	state.signerPublicKeyToKeymasterKeys()
 	state.SignerIsReady <- true

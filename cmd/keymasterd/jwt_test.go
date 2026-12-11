@@ -3,13 +3,14 @@ package main
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"os"
 	"testing"
 	"time"
 
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/jwt"
 )
 
 func testPublicToPreferedJoseSigAlgo(t *testing.T) {
@@ -35,6 +36,18 @@ func testPublicToPreferedJoseSigAlgo(t *testing.T) {
 	if algo != jose.ES384 {
 		t.Fatalf("alg does not match P384")
 	}
+	//MLDSA
+	mldsa65Key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	algo, err = publicToPreferedJoseSigAlgo(mldsa65Key.PublicKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if algo != jose.MLDSA65 {
+		t.Fatalf("algo does not match mldsa44")
+	}
 
 }
 
@@ -52,7 +65,11 @@ func testONLYGenerateAuthJWT(state *RuntimeState, username string, authLevel int
 }
 
 func TestJWTAudtienceAuthToken(t *testing.T) {
-	privatePEM := []string{testSignerPrivateKey, pkcs8ecPrivateKey} // thats rsa, p384
+	privatePEM := []string{
+		testSignerPrivateKey, //rsa 2048
+		pkcs8ecPrivateKey,    //p384
+		testMLDSA65PrivateKeySeedOnly,
+	}
 
 	for _, private := range privatePEM {
 		state, passwdFile, err := setupValidRuntimeStateSignerGeneric(private, t)
@@ -83,7 +100,11 @@ func TestJWTAudtienceAuthToken(t *testing.T) {
 }
 
 func TestMixedKeyTypeSigners(t *testing.T) {
-	privatePEM := []string{testSignerPrivateKey, pkcs8ecPrivateKey} // thats rsa, p384
+	privatePEM := []string{
+		testSignerPrivateKey,          //rsa
+		pkcs8ecPrivateKey,             //p384
+		testMLDSA65PrivateKeySeedOnly, //mldsa65
+	}
 
 	var keymasterSetups []*RuntimeState
 	for _, private := range privatePEM {

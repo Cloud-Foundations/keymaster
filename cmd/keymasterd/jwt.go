@@ -5,15 +5,16 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rsa"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"time"
 
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/cryptosigner"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/cryptosigner"
+	"github.com/go-jose/go-jose/v5/jwt"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/exp/maps"
 )
@@ -35,6 +36,19 @@ func publicToPreferedJoseSigAlgo(pubkey crypto.PublicKey) (jose.SignatureAlgorit
 		}
 	case *rsa.PublicKey:
 		return jose.RS256, nil
+	case *mldsa.PublicKey:
+		keySize := key.Parameters().PublicKeySize()
+		switch keySize {
+		case mldsa.MLDSA44PublicKeySize:
+			return jose.MLDSA44, nil
+		case mldsa.MLDSA65PublicKeySize:
+			return jose.MLDSA65, nil
+		case mldsa.MLDSA87PublicKeySize:
+			return jose.MLDSA87, nil
+		default:
+			return jose.HS384, fmt.Errorf("invalid mldsa public key")
+		}
+
 	default:
 		return jose.HS256, fmt.Errorf("invalid pub key")
 	}
@@ -43,6 +57,7 @@ func publicToPreferedJoseSigAlgo(pubkey crypto.PublicKey) (jose.SignatureAlgorit
 // TODO: optimize to call this just once, once all keys are known
 func (state *RuntimeState) getJoseKeymastedVerifierList() ([]jose.SignatureAlgorithm, error) {
 	algorithmSet := make(map[jose.SignatureAlgorithm]struct{})
+	state.logger.Debugf(0, "pubkeys=%+v", state.KeymasterPublicKeys)
 	for _, pubKey := range state.KeymasterPublicKeys {
 		keyAlg, err := publicToPreferedJoseSigAlgo(pubKey)
 		if err != nil {
@@ -51,19 +66,29 @@ func (state *RuntimeState) getJoseKeymastedVerifierList() ([]jose.SignatureAlgor
 		algorithmSet[keyAlg] = struct{}{}
 
 	}
+	state.logger.Debugf(0, "%+v", algorithmSet)
 	return maps.Keys(algorithmSet), nil
 }
 
-// This actually gets the SSH key fingerprint
-func getKeyFingerprint(key crypto.PublicKey) (string, error) {
-	sshPublicKey, err := ssh.NewPublicKey(key)
-	if err != nil {
-		return "", err
-	}
+// This actually gets the SSH key fingerprint...
+// TODO: for mldsa since there is not ssh fingerprint we compute the sha256 of the
+// public key bytes. Maybe do this isntead for everyone?
+func getKeyFingerprint(pubkey crypto.PublicKey) (string, error) {
 	h := sha256.New()
-	h.Write(sshPublicKey.Marshal())
+	switch key := pubkey.(type) {
+	case *mldsa.PublicKey:
+		pubBytes := key.Bytes()
+		h.Write(pubBytes)
+	default:
+		sshPublicKey, err := ssh.NewPublicKey(key)
+		if err != nil {
+			return "", err
+		}
+		h.Write(sshPublicKey.Marshal())
+	}
 	fp := fmt.Sprintf("%x", h.Sum(nil))
 	return fp, nil
+
 }
 
 func (state *RuntimeState) idpGetIssuer() string {
