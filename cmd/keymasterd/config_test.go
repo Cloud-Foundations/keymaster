@@ -50,10 +50,14 @@ func TestGenerateNewConfigInternal(t *testing.T) {
 func TestLoadSignersFromPemData(t *testing.T) {
 	//testSignerPrivateKey
 	state := RuntimeState{logger: testlogger.New(t)}
+	var err error
 	//expect success just signer key
-	err := state.loadSignersFromPemData([]byte(testSignerPrivateKey), nil)
-	if err != nil {
-		t.Fatal(err)
+	successfulSigners := []string{testSignerPrivateKey, testMLDSA65PrivateKeySeedOnly}
+	for _, signerPem := range successfulSigners {
+		err := state.loadSignersFromPemData([]byte(signerPem), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	err = state.loadSignersFromPemData([]byte(testSignerPrivateKey), []byte(pkcs8Ed25519PrivateKey))
 	if err != nil {

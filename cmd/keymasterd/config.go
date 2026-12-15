@@ -382,6 +382,8 @@ func (state *RuntimeState) loadSignersFromPemData(signerPem, ed25519Pem []byte) 
 		state.logger.Debugf(1, "Signer is RSA")
 	case *ecdsa.PrivateKey:
 		state.logger.Printf("Warning ECDSA keys are supported experimentally")
+	case *mldsa.PrivateKey:
+		state.logger.Debugf(1, "Signer is ML-DSA")
 	default:
 		return fmt.Errorf("Signer file is a valid Signer key. Type is %T!\n", v)
 	}
@@ -501,7 +503,7 @@ func (state *RuntimeState) loadExternalSigners() error {
 
 }
 
-const weakECCKeyWarning = "WARNING: ECC keys less than 392 bits are no longer recomended. Please migrate ASAP"
+const weakECCKeyWarning = "WARNING: ECC keys less than 384 bits are no longer recomended for signing. Please migrate ASAP"
 
 func (server *RuntimeState) validatePrimarySigner() error {
 	if server.Signer == nil {
@@ -527,7 +529,7 @@ func (server *RuntimeState) validatePrimarySigner() error {
 		if k.Curve.Params().BitSize < 255 {
 			return fmt.Errorf("ecdsa key too weak")
 		}
-		if k.Curve.Params().BitSize < 392 {
+		if k.Curve.Params().BitSize < 384 {
 			server.logger.Printf("%s", weakECCKeyWarning)
 		}
 		server.logger.Debugf(3, "Signer type ecdsa keysize(bits)=%d", k.Params().BitSize)
