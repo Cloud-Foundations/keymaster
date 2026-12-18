@@ -8,6 +8,7 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -176,6 +177,8 @@ func GetSignerFromPEMBytes(privateKey []byte) (crypto.Signer, error) {
 			return v, nil
 		case ed25519.PrivateKey:
 			return v, nil
+		case *mldsa.PrivateKey:
+			return v, nil
 		default:
 			return nil, fmt.Errorf("Type not recognized  %T!\n", v)
 		}
@@ -222,6 +225,8 @@ func ValidatePublicKeyStrength(pub interface{}) (bool, error) {
 		}
 		return true, nil
 	case *ed25519.PublicKey, ed25519.PublicKey:
+		return true, nil
+	case *mldsa.PublicKey:
 		return true, nil
 	default:
 		return false, nil

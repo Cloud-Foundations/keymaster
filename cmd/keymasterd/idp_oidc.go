@@ -19,9 +19,9 @@ import (
 
 	"github.com/Cloud-Foundations/keymaster/lib/authutil"
 	"github.com/Cloud-Foundations/keymaster/lib/instrumentedwriter"
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/cryptosigner"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/cryptosigner"
+	"github.com/go-jose/go-jose/v5/jwt"
 )
 
 //For minimal openid connect interaface and easy config we need 5 enpoints
@@ -126,12 +126,12 @@ type keymasterdCodeToken struct {
 	Username         string   `json:"username"`
 	AuthLevel        int64    `json:"auth_level"`
 	AuthExpiration   int64    `json:"auth_exp"`
-	Nonce            string   `json:"nonce,omitEmpty"`
+	Nonce            string   `json:"nonce,omitempty"`
 	RedirectURI      string   `json:"redirect_uri"`
 	AccessAudience   []string `json:"access_audience,omitempty"`
 	Scope            string   `json:"scope"`
 	Type             string   `json:"type"`
-	JWTId            string   `json:"jti,omitEmpty"`
+	JWTId            string   `json:"jti,omitempty"`
 	ProtectedDataKey string   `json:"protected_data_key,omitempty"`
 	ProtectedData    string   `json:"protected_data,omitempty"`
 }

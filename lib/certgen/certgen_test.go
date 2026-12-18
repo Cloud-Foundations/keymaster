@@ -216,6 +216,63 @@ AAAECdSciYZnODYp2QC0s838bYh8d2XEOuvBOqcOEA6MUjL8gKfkOxEiNHgbIpVQ+5xYns
 Df7tMqg18r8iaCVRzqyFAAAAHWN2aWVjY29AY3ZpZWNjby0tTWFjQm9va1BybzE1
 -----END OPENSSH PRIVATE KEY-----`
 
+// Golang's mldsa implementation ONLY supports seed only mldsa private keys
+// if you have a combined one you can use: openssl pkey -provparam ml-dsa.output_formats=seed-only" to convert to a seed-only key
+// openssl genpkey -provparam  ml-dsa.output_formats=seed-only -algorithm ml-dsa-65 -out priv-only.pem -outpubkey mldsapub.pem
+const testMLDSA65PrivateKeySeedOnly = `-----BEGIN PRIVATE KEY-----
+MDQCAQAwCwYJYIZIAWUDBAMSBCKAIP00ApgB3Hn8eQQZmAWwo+ZAKR/PvUVqkBrq
+1bogLdCJ
+-----END PRIVATE KEY-----`
+
+// Not acceptable in golang:
+// openssl genpkey -provparam ml-dsa.retain_seed=yes -algorithm ml-dsa-65 -out priv-only.pem -outpubkey mldsapub.pem
+// openssl genpkey -provparam ml-dsa.retain_seed=no -algorithm ml-dsa-65 -out priv-only.pem -outpubkey mldsapub.pem
+
+const testMLDSA65PublicKey = `-----BEGIN PUBLIC KEY-----
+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
+YEIblpcM
+-----END PUBLIC KEY-----`
+
 // We should not be using p224 keys except for testing
 // openssl ecparam -name secp224r1 -genkey
 const testP224Privatekey = `-----BEGIN EC PRIVATE KEY-----
@@ -407,24 +464,28 @@ func TestGenSSHCertFileStringFromSSSDPublicKeyFailUserWithNoSSSDPublicKey(t *tes
 
 func TestValidatePublicStrengthKey(t *testing.T) {
 	//good rsa
-	userPub, err := getPubKeyFromPem(testUserPEMPublicKey)
-	if err != nil {
-		t.Fatal(err)
+	goodPublic := []string{testUserPEMPublicKey, testMLDSA65PublicKey}
+	for _, good := range goodPublic {
+		public, err := getPubKeyFromPem(good)
+		if err != nil {
+			t.Fatal(err)
+		}
+		valid, err := ValidatePublicKeyStrength(public)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !valid {
+			t.Fatal("should have been valid")
+		}
 	}
-	valid, err := ValidatePublicKeyStrength(userPub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !valid {
-		t.Fatal("should have been valid")
-	}
+
 	weakPublic := []string{weakPEMPublicKeyExponent, weakPEMPublicKey}
 	for _, weak := range weakPublic {
 		weakPub, err := getPubKeyFromPem(weak)
 		if err != nil {
 			t.Fatal(err)
 		}
-		valid, err = ValidatePublicKeyStrength(weakPub)
+		valid, err := ValidatePublicKeyStrength(weakPub)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -440,7 +501,7 @@ func TestValidatePublicStrengthKey(t *testing.T) {
 			t.Fatal(err)
 		}
 		cryptoPubKey := userSSH.(ssh.CryptoPublicKey).CryptoPublicKey()
-		valid, err = ValidatePublicKeyStrength(cryptoPubKey)
+		valid, err := ValidatePublicKeyStrength(cryptoPubKey)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -455,7 +516,7 @@ func TestValidatePublicStrengthKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	cryptoPubKey := userSSH.(ssh.CryptoPublicKey).CryptoPublicKey()
-	valid, err = ValidatePublicKeyStrength(cryptoPubKey)
+	valid, err := ValidatePublicKeyStrength(cryptoPubKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,22 +525,21 @@ func TestValidatePublicStrengthKey(t *testing.T) {
 	}
 }
 
-func setupX509Generator(t *testing.T) (interface{}, *x509.Certificate, crypto.Signer) {
+func setupX509Generator(t *testing.T, caPEMKey string) (interface{}, *x509.Certificate, crypto.Signer) {
 	userPub, err := getPubKeyFromPem(testUserPEMPublicKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	//caPriv, err := getPrivateKeyFromPem(testSignerPrivateKey)
-	caPriv, err := GetSignerFromPEMBytes([]byte(testSignerPrivateKey))
+	caPriv, err := GetSignerFromPEMBytes([]byte(caPEMKey))
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	caCertBlock, _ := pem.Decode([]byte(testSignerX509Cert))
-	if caCertBlock == nil || caCertBlock.Type != "CERTIFICATE" {
+	derBytes, err := GenSelfSignedCACert("testcert", "some org", caPriv)
+	if err != nil {
 		t.Fatal(err)
 	}
-	caCert, err := x509.ParseCertificate(caCertBlock.Bytes)
+	caCert, err := x509.ParseCertificate(derBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -497,30 +557,36 @@ func derBytesCertToCertAndPem(derBytes []byte) (*x509.Certificate, string, error
 
 // GenUserX509Cert(userName string, userPubkey string, caCertString string, caPrivateKeyString string)
 func TestGenUserX509CertGoodNoRealm(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	caPEMKeys := []string{
+		testSignerPrivateKey,
+		testMLDSA65PrivateKeySeedOnly,
+	}
+	for _, caPem := range caPEMKeys {
+		userPub, caCert, caPriv := setupX509Generator(t, caPem)
 
-	groups := []string{"group0", "group1"}
-	derCert, err := GenUserX509Cert("username", userPub, caCert, caPriv, nil,
-		testDuration, groups, nil, nil, testlogger.New(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cert, pemCert, err := derBytesCertToCertAndPem(derCert)
-	t.Logf("got '%s'", pemCert)
-	if cert.Subject.CommonName != "username" {
-		t.Fatalf("Subject.CommonName: %s != username\n",
-			cert.Subject.CommonName)
-	}
-	groupsMap, err := x509util.GetGroupList(cert)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(groupsMap) != len(groups) {
-		t.Fatalf("number of groups: %d != %d\n", len(groupsMap), len(groups))
-	}
-	for _, group := range groups {
-		if _, ok := groupsMap[group]; !ok {
-			t.Fatalf("group: \"%s\" not present in certificate\n", group)
+		groups := []string{"group0", "group1"}
+		derCert, err := GenUserX509Cert("username", userPub, caCert, caPriv, nil,
+			testDuration, groups, nil, nil, testlogger.New(t))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cert, pemCert, err := derBytesCertToCertAndPem(derCert)
+		t.Logf("got '%s'", pemCert)
+		if cert.Subject.CommonName != "username" {
+			t.Fatalf("Subject.CommonName: %s != username\n",
+				cert.Subject.CommonName)
+		}
+		groupsMap, err := x509util.GetGroupList(cert)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(groupsMap) != len(groups) {
+			t.Fatalf("number of groups: %d != %d\n", len(groupsMap), len(groups))
+		}
+		for _, group := range groups {
+			if _, ok := groupsMap[group]; !ok {
+				t.Fatalf("group: \"%s\" not present in certificate\n", group)
+			}
 		}
 	}
 
@@ -533,7 +599,7 @@ func TestGenUserX509CertGoodNoRealm(t *testing.T) {
 }
 
 func TestGenx509CertGoodWithRealm(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	userPub, caCert, caPriv := setupX509Generator(t, testSignerPrivateKey)
 	/*
 	 */
 	realm := "EXAMPLE.COM"
@@ -646,6 +712,11 @@ func TestGetSignerFromPEMBytesSuccess(t *testing.T) {
 	}
 	// keygenEd25519PrivateKey
 	_, err = GetSignerFromPEMBytes([]byte(keygenEd25519PrivateKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// mlDSA
+	_, err = GetSignerFromPEMBytes([]byte(testMLDSA65PrivateKeySeedOnly))
 	if err != nil {
 		t.Fatal(err)
 	}
