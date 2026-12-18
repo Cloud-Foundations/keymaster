@@ -57,7 +57,7 @@ func publicToPreferedJoseSigAlgo(pubkey crypto.PublicKey) (jose.SignatureAlgorit
 // TODO: optimize to call this just once, once all keys are known
 func (state *RuntimeState) getJoseKeymastedVerifierList() ([]jose.SignatureAlgorithm, error) {
 	algorithmSet := make(map[jose.SignatureAlgorithm]struct{})
-	state.logger.Debugf(0, "pubkeys=%+v", state.KeymasterPublicKeys)
+	state.logger.Debugf(3, "pubkeys=%+v", state.KeymasterPublicKeys)
 	for _, pubKey := range state.KeymasterPublicKeys {
 		keyAlg, err := publicToPreferedJoseSigAlgo(pubKey)
 		if err != nil {
@@ -66,7 +66,7 @@ func (state *RuntimeState) getJoseKeymastedVerifierList() ([]jose.SignatureAlgor
 		algorithmSet[keyAlg] = struct{}{}
 
 	}
-	state.logger.Debugf(0, "%+v", algorithmSet)
+	state.logger.Debugf(4, "jwt verifier algorithms = %+v", algorithmSet)
 	return maps.Keys(algorithmSet), nil
 }
 

@@ -13,7 +13,7 @@ import (
 	"github.com/go-jose/go-jose/v5/jwt"
 )
 
-func testPublicToPreferedJoseSigAlgo(t *testing.T) {
+func TestPublicToPreferedJoseSigAlgo(t *testing.T) {
 	p256Key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
