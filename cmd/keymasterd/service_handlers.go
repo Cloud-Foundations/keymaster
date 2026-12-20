@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/base64"
@@ -829,6 +830,10 @@ func (state *RuntimeState) publicPathHandler(w http.ResponseWriter, r *http.Requ
 	case "sshca":
 		var outCABuf bytes.Buffer
 		for _, pub := range state.KeymasterPublicKeys {
+			if _, ok := pub.(*mldsa.PublicKey); ok {
+				logger.Debugf(2, "skipping standalone ML-DSA key in sshca output")
+				continue
+			}
 			sshPub, err := ssh.NewPublicKey(pub)
 			if err != nil {
 				state.writeFailureResponse(w, r, http.StatusInternalServerError, "")
@@ -843,6 +848,10 @@ func (state *RuntimeState) publicPathHandler(w http.ResponseWriter, r *http.Requ
 				return
 			}
 
+		}
+		if outCABuf.Len() == 0 {
+			state.writeFailureResponse(w, r, http.StatusNotFound, "")
+			return
 		}
 		w.Header().Add("Cache-Control",
 			fmt.Sprintf("max-age=%d, public, must-revalidate, proxy-revalidate",

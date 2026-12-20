@@ -134,16 +134,18 @@ func TestParallelYkPivSigner(t *testing.T) {
 	}
 
 	var wg sync.WaitGroup
+	errCh := make(chan error, 8)
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
-		go func() {
+		go func(idx int) {
 			defer wg.Done()
 			// now the actual test
-			toBeSigned := fmt.Sprintf("tobeSigned %v", i)
+			toBeSigned := fmt.Sprintf("tobeSigned %v", idx)
 			message := []byte(toBeSigned)
 			signature, err := signer.Sign(rand.Reader, message, hashFunc)
 			if err != nil {
-				t.Fatal(err)
+				errCh <- err
+				return
 			}
 			var verifiedSignature = false
 
@@ -158,10 +160,14 @@ func TestParallelYkPivSigner(t *testing.T) {
 
 			}
 			if !verifiedSignature {
-				t.Fatalf("Cannot verify with public key")
+				errCh <- fmt.Errorf("Cannot verify with public key")
 			}
-		}()
+		}(i)
 
 	}
 	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatal(err)
+	}
 }

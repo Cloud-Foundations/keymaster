@@ -130,7 +130,6 @@ func serializePublic(pubKey crypto.PublicKey, outFormat string, outWriter io.Wri
 	default:
 		return fmt.Errorf("invalid outpur format")
 	}
-	return nil
 }
 
 func printPublicKey(passPhrase []byte, inFile io.Reader, outFormat string, outWriter io.Writer, logger log.DebugLogger) error {
