@@ -46,7 +46,7 @@ func publicToPreferedJoseSigAlgo(pubkey crypto.PublicKey) (jose.SignatureAlgorit
 		case mldsa.MLDSA87PublicKeySize:
 			return jose.MLDSA87, nil
 		default:
-			return jose.HS384, fmt.Errorf("invalid mldsa public key")
+			return jose.HS256, fmt.Errorf("invalid mldsa public key")
 		}
 
 	default:

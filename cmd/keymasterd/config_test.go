@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/mldsa"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -50,6 +51,7 @@ func TestGenerateNewConfigInternal(t *testing.T) {
 func TestLoadSignersFromPemData(t *testing.T) {
 	//testSignerPrivateKey
 	state := RuntimeState{logger: testlogger.New(t)}
+	state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = true
 	var err error
 	//expect success just signer key
 	successfulSigners := []string{testSignerPrivateKey, testMLDSA65PrivateKeySeedOnly}
@@ -178,7 +180,7 @@ func TestValidatePrimarySigner(t *testing.T) {
 				logger: testlogger.New(t),
 			}
 
-			state.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner = tv.allowMLDSA
+			state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = tv.allowMLDSA
 			err = state.validatePrimarySigner()
 			if tv.expectValid && err != nil {
 				t.Fatalf("expected valid signer, got err=%s", err)
@@ -187,5 +189,38 @@ func TestValidatePrimarySigner(t *testing.T) {
 				t.Fatalf("expected validation failure, got success")
 			}
 		})
+	}
+
+	t.Run("mldsa44-rejected-even-when-allowed", func(t *testing.T) {
+		key44, err := mldsa.GenerateKey(mldsa.MLDSA44())
+		if err != nil {
+			t.Fatalf("cannot generate mldsa44 key: %s", err)
+		}
+		state := RuntimeState{
+			Signer: key44,
+			logger: testlogger.New(t),
+		}
+		state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = true
+		if err := state.validatePrimarySigner(); err == nil {
+			t.Fatalf("expected ML-DSA-44 primary signer to be rejected")
+		}
+	})
+}
+
+func TestLoadSignersFromPemDataValidationFailureNoStateMutation(t *testing.T) {
+	state := RuntimeState{logger: testlogger.New(t)}
+	state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = false
+	err := state.loadSignersFromPemData([]byte(testMLDSA65PrivateKeySeedOnly), []byte(pkcs8Ed25519PrivateKey))
+	if err == nil {
+		t.Fatalf("expected disallowed ML-DSA signer to fail loadSignersFromPemData")
+	}
+	if state.Signer != nil {
+		t.Fatalf("expected state.Signer to remain nil on validation failure")
+	}
+	if state.Ed25519Signer != nil {
+		t.Fatalf("expected state.Ed25519Signer to remain nil on validation failure")
+	}
+	if len(state.caCertDer) != 0 {
+		t.Fatalf("expected state.caCertDer to remain empty on validation failure, got %d", len(state.caCertDer))
 	}
 }

@@ -60,7 +60,7 @@ func (state *RuntimeState) idpOpenIDCDiscoveryHandler(w http.ResponseWriter, r *
 		JWKSURI:                issuer + idpOpenIDCJWKSPath,
 		ResponseTypesSupported: []string{"code"},                    // We only support authorization code flow
 		SubjectTypesSupported:  []string{"pairwise", "public"},      // WHAT is THIS?
-		IDTokenSigningAlgValue: []string{"RS256", "ES256", "ES384"}} // Adding ECDSA even tough we dont use it now
+		IDTokenSigningAlgValue: []string{"RS256", "ES256", "ES384", "ML-DSA-65", "ML-DSA-87"}} // Adding ECDSA even tough we dont use it now
 	// "EdDSA" is Ed25519... we need to determine
 	// compatibility before we enable as it may break things for current operators
 	// need to agree on what scopes we will support

@@ -46,7 +46,7 @@ func TestPublicToPreferedJoseSigAlgo(t *testing.T) {
 		t.Fatal(err)
 	}
 	if algo != jose.MLDSA65 {
-		t.Fatalf("algo does not match mldsa44")
+		t.Fatalf("algo does not match mldsa65")
 	}
 
 }

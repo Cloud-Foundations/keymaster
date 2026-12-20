@@ -74,7 +74,7 @@ type sshCertConfig struct {
 }
 
 type experimentalFeaturesConfig struct {
-	AllowMLSDAPrimarySigner bool `yaml:"allow_mldsa_as_primary_signer"`
+	AllowMLDSAPrimarySigner bool `yaml:"allow_mldsa_as_primary_signer"`
 }
 
 type baseConfig struct {
@@ -352,9 +352,12 @@ func warnInsecureConfiguration(state *RuntimeState) {
 }
 
 func (state *RuntimeState) loadSignersFromPemData(signerPem, ed25519Pem []byte) error {
-	if ed25519Pem != nil && len(ed25519Pem) > 0 {
-		state.logger.Printf("%s", weakECCKeyWarning)
-		edSigner, err := getSignerFromPEMBytes(ed25519Pem)
+	var edSigner crypto.Signer
+	var ed25519CaCertDer []byte
+	hasEd25519 := len(ed25519Pem) > 0
+	if hasEd25519 {
+		var err error
+		edSigner, err = getSignerFromPEMBytes(ed25519Pem)
 		if err != nil {
 			return err
 		}
@@ -364,13 +367,6 @@ func (state *RuntimeState) loadSignersFromPemData(signerPem, ed25519Pem []byte) 
 		default:
 			return fmt.Errorf("Ed2559 configred file is not really an Ed25519 key. Type is %T!\n", v)
 		}
-		ed25519CaCertDer, err := generateCADer(state, edSigner)
-		if err != nil {
-			state.logger.Printf("Cannot generate Ed25519 CA DER")
-			return err
-		}
-		state.caCertDer = append(state.caCertDer, ed25519CaCertDer)
-		state.Ed25519Signer = edSigner
 	}
 	signer, err := getSignerFromPEMBytes(signerPem)
 	if err != nil {
@@ -387,20 +383,35 @@ func (state *RuntimeState) loadSignersFromPemData(signerPem, ed25519Pem []byte) 
 	default:
 		return fmt.Errorf("Signer file is a valid Signer key. Type is %T!\n", v)
 	}
+	if err := state.validateSigner(signer); err != nil {
+		return err
+	}
+	if hasEd25519 {
+		state.logger.Printf("%s", weakECCKeyWarning)
+		ed25519CaCertDer, err = generateCADer(state, edSigner)
+		if err != nil {
+			state.logger.Printf("Cannot generate Ed25519 CA DER")
+			return err
+		}
+	}
 	caCertDer, err := generateCADer(state, signer)
 	if err != nil {
 		state.logger.Printf("Cannot generate CA DER")
 		return err
 	}
-	state.selfRoleCaCertDer, err = generateSelfRoleRequestingCADer(state, signer)
+	selfRoleCaCertDer, err := generateSelfRoleRequestingCADer(state, signer)
 	if err != nil {
 		state.logger.Printf("Cannot generate role requesting CA DER")
 		return err
 	}
 
+	// Mutate state only after all parsing, validation, and cert generation succeed.
+	if hasEd25519 {
+		state.caCertDer = append(state.caCertDer, ed25519CaCertDer)
+		state.Ed25519Signer = edSigner
+	}
+	state.selfRoleCaCertDer = selfRoleCaCertDer
 	state.caCertDer = append(state.caCertDer, caCertDer)
-	// Assignment of signer MUST be the last operation after
-	// all error checks
 	state.Signer = signer
 	return nil
 }
@@ -486,17 +497,21 @@ func (state *RuntimeState) loadExternalSigners() error {
 	default:
 		return fmt.Errorf("unknown external signer type")
 	}
+	if err := state.validateSigner(signer); err != nil {
+		return err
+	}
 	caCertDer, err := generateCADer(state, signer)
 	if err != nil {
 		state.logger.Printf("Cannot generate CA DER")
 		return err
 	}
-	state.selfRoleCaCertDer, err = generateSelfRoleRequestingCADer(state, signer)
+	selfRoleCaCertDer, err := generateSelfRoleRequestingCADer(state, signer)
 	if err != nil {
 		state.logger.Printf("Cannot generate role requesting CA DER")
 		return err
 	}
 
+	state.selfRoleCaCertDer = selfRoleCaCertDer
 	state.caCertDer = append(state.caCertDer, caCertDer)
 	state.Signer = signer
 	return nil
@@ -506,10 +521,14 @@ func (state *RuntimeState) loadExternalSigners() error {
 const weakECCKeyWarning = "WARNING: ECC keys less than 384 bits are no longer recomended for signing. Please migrate ASAP"
 
 func (server *RuntimeState) validatePrimarySigner() error {
-	if server.Signer == nil {
+	return server.validateSigner(server.Signer)
+}
+
+func (server *RuntimeState) validateSigner(signer crypto.Signer) error {
+	if signer == nil {
 		return fmt.Errorf("invalid setup")
 	}
-	pub := server.Signer.Public()
+	pub := signer.Public()
 	validStrenght, err := certgen.ValidatePublicKeyStrength(pub)
 	if err != nil {
 		return fmt.Errorf("Error validating signer strenght %w", err)
@@ -538,7 +557,10 @@ func (server *RuntimeState) validatePrimarySigner() error {
 		server.logger.Printf("%s", weakECCKeyWarning)
 		return nil
 	case *mldsa.PublicKey:
-		if server.Config.Base.ExperimentalFeaturesConf.AllowMLSDAPrimarySigner {
+		if k.Parameters().PublicKeySize() < mldsa.MLDSA65PublicKeySize {
+			return fmt.Errorf("ML-DSA-44 key not strong enough for primary signer")
+		}
+		if server.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner {
 			return nil
 		}
 		return fmt.Errorf("MLDSA key, but key not allowed")
