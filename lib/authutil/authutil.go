@@ -32,7 +32,7 @@ const argon2m = 20
 const argon2p = 2
 const argon2l = 32
 
-//There is no well defined number for argon2. We define our own
+// There is no well defined number for argon2. We define our own
 const argon2dPrefix = "$argon2d$"
 
 const randomStringEntropyBytes = 32
@@ -142,6 +142,17 @@ func CheckLDAPConnection(u url.URL, timeoutSecs uint, rootCAs *x509.CertPool) er
 }
 
 func CheckLDAPUserPassword(u url.URL, bindDN string, bindPassword string, timeoutSecs uint, rootCAs *x509.CertPool) (bool, error) {
+	if bindPassword == "" {
+		// RFC 4513 section 5.1.2 states that LDAP clients
+		// should prevent empty passwords from being used and
+		// that severs should do the same
+		//
+		// In 2026 AD stil allows empty passwords to succeed
+		// on default configuration.  From AD docs:
+		// (https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/41cbdb2c-eab1-45b0-8236-ae777b1c5406)
+		// "If DenyUnauthenticatedBind is not explicitly specified, it defaults to 0.""
+		return false, nil
+	}
 	timeout := time.Duration(time.Duration(timeoutSecs) * time.Second)
 	conn, server, err := getLDAPConnection(u, timeoutSecs, rootCAs)
 	if err != nil {
