@@ -767,6 +767,61 @@ func TestLoginAPIFormAuth(t *testing.T) {
 	state.dbDone <- struct{}{}
 }
 
+func TestCheckoutBasicAuthFailures(t *testing.T) {
+	state, tmpdir, err := newTestingState(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(tmpdir)
+	//load signer
+	signer, err := getSignerFromPEMBytes([]byte(testSignerPrivateKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.Signer = signer
+	state.signerPublicKeyToKeymasterKeys()
+	passwdFile, err := setupPasswdFile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(passwdFile.Name()) // clean up
+	state.passwordChecker, err = htpassword.New(passwdFile.Name(), logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = initDB(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, testVector := range loginFailValues {
+		form := url.Values{}
+
+		if testVector.Password == nil {
+			continue
+		}
+		if testVector.Username == nil {
+			continue
+		}
+
+		req, err := http.NewRequest("POST", proto.LoginPath, strings.NewReader(form.Encode()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("form='%s'", form.Encode())
+		req.SetBasicAuth(*testVector.Username, *testVector.Password)
+		reqRecorder := httptest.NewRecorder()
+		authInfo, err := state.checkAuth(reqRecorder, req, AuthTypePassword)
+		if authInfo != nil {
+			t.Fatal("should have failed")
+		}
+		if err == nil {
+			t.Fatal("should have failed")
+		}
+	}
+
+	state.dbDone <- struct{}{}
+}
+
 func TestProfileHandlerTemplate(t *testing.T) {
 	state := RuntimeState{logger: testlogger.New(t)}
 	//load signer

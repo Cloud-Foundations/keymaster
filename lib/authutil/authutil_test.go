@@ -345,6 +345,27 @@ func TestCheckLDAPUserPasswordSuccess(t *testing.T) {
 	}
 }
 
+func TestCheckLDAPUserPasswordFailEmptyPassword(t *testing.T) {
+	certPool := x509.NewCertPool()
+	ok := certPool.AppendCertsFromPEM([]byte(rootCAPem))
+	if !ok {
+		t.Fatal("cannot add certs to certpool")
+	}
+	ldapURL, err := ParseLDAPURL("ldaps://localhost:10636")
+	if err != nil {
+		t.Logf("Failed to parse url")
+		t.Fatal(err)
+	}
+	ok, err = CheckLDAPUserPassword(*ldapURL, "username", "", 2, certPool)
+	if err != nil {
+		t.Logf("Connect to server")
+		t.Fatal(err)
+	}
+	if ok {
+		t.Fatal("shold NOT have authenticated")
+	}
+}
+
 func TestCheckLDAPGetLDAPUserGroupsSuccess(t *testing.T) {
 	certPool := x509.NewCertPool()
 	ok := certPool.AppendCertsFromPEM([]byte(rootCAPem))
