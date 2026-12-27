@@ -153,14 +153,15 @@ func convertToBindDN(username string, bind_pattern string) string {
 func checkUserPassword(username string, password string, config AppConfigFile,
 	passwordChecker pwauth.PasswordAuthenticator,
 	r *http.Request) (bool, error) {
+	clientType := getClientType(r)
 	// We cannot assume our dependencies reject
 	// empty passwords, so we reject early on
 	// this case.
 	// See https://www.rfc-editor.org/info/rfc4513/#section-5.1.2
 	if username == "" || password == "" {
+		metricLogAuthOperation(clientType, "password", false)
 		return false, nil
 	}
-	clientType := getClientType(r)
 	if passwordChecker != nil {
 		logger.Debugf(3, "checking auth with passwordChecker")
 		isLDAP := false
