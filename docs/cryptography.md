@@ -17,13 +17,13 @@ and our JWT tokens.
 For our own signing operations we dont want to migrate too quickly to larger keys as this has performance implicaitons.
 The performance impact is notable in specially for yubikeys and remote signers. 
 
-As support for ML-DSA becomes more prevalent we will start with experimentation using this as the main signer. Golang currently has support for ML-DSA signers in x509 certificates. In ssh there is no support for ssh certificates in the current [specification](https://datatracker.ietf.org/doc/html/draft-miller-ssh-cert-01). However the latest build does contain support for " mldsa44-ed25519|mldsa87-p384". Which differs from the raw mldsa support on golang x509. 
+As support for ML-DSA becomes more prevalent we will start with experimentation using this as the main signer. Experimental ML-DSA primary signer support is disabled by default and can be enabled via `experimental_features.allow_mldsa_as_primary_signer: true`. Only ML-DSA-65 and ML-DSA-87 are accepted as primary signers (ML-DSA-44 is rejected to stay aligned with our >=192-bit baseline). Go's `crypto/mldsa` requires seed-only PKCS#8 private keys (for example, OpenSSL `-provparam ml-dsa.output_formats=seed-only`). Golang currently has support for ML-DSA signers in x509 certificates. In ssh there is no support for ssh certificates in the current [specification](https://datatracker.ietf.org/doc/html/draft-miller-ssh-cert-01). However the latest build does contain support for " mldsa44-ed25519|mldsa87-p384". Which differs from the raw mldsa support on golang x509. We use `golang.org/x/crypto` `v0.62.0`, but `/public/sshca` skips standalone ML-DSA public keys because OpenSSH uses composite schemes (`ssh-mldsa44-ed25519` / `ssh-mldsa87-p384`) rather than standalone `ssh-mldsa-65`/`ssh-mldsa-87` (and `ssh-mldsa87-p384` is not yet implemented in `x/crypto/ssh`, Go issue #83733). 
 
 At the server side we will stop allowing certificates with P-256 public keys in the near future. Deprecation of Ed25519 as signer is planned on early 2027.
 
 
 ## Data encryption
-Today we only use RSA (RSA-OAEP) encryption to protect our TOTP seeds from the Database administrators. We want to change this scheme into a symmetric scheme, but that is still in the long term planning as there is not even a design yet.
+Today we only use RSA (RSA-OAEP) encryption to protect our TOTP seeds from the Database administrators. ML-DSA (FIPS 204) is a signature-only algorithm and cannot be used for TOTP seed encryption, so an ML-DSA-only signer cannot support TOTP. We want to change this scheme into a symmetric scheme, but that is still in the long term planning as there is not even a design yet.
 
 
 ## References

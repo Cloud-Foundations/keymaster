@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/Cloud-Foundations/Dominator/lib/log/debuglogger"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5/jwt"
 	cv "github.com/nirasan/go-oauth-pkce-code-verifier"
 )
 

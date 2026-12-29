@@ -1,7 +1,7 @@
 #################
 # Build Step
 #################
-FROM golang:bookworm as build
+FROM golang:trixie as build
 
 # Setup work env
 RUN mkdir -p /app/ /tmp/gocode/src/github.com/Cloud-Foundations/keymaster
@@ -22,7 +22,7 @@ RUN strip /tmp/gocode/bin/keymaster*
 #################
 # Run Step
 #################
-FROM debian:bookworm as run
+FROM debian:trixie as run
 
 # Copy binary from build container
 COPY --from=build /tmp/gocode/bin/keymasterd /app/keymasterd

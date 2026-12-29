@@ -10,7 +10,7 @@ import (
 )
 
 func TestComputePublicKeyKeyID(t *testing.T) {
-	userPub, _, _ := setupX509Generator(t)
+	userPub, _, _ := setupX509Generator(t, testSignerPrivateKey)
 	_, err := ComputePublicKeyKeyID(userPub)
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func TestGenDelegationExtension(t *testing.T) {
 }
 
 func TestGenIPRestrictedX509Cert(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	userPub, caCert, caPriv := setupX509Generator(t, testSignerPrivateKey)
 	netblock := net.IPNet{
 		IP:   net.ParseIP("127.0.0.0"),
 		Mask: net.CIDRMask(8, 32),
@@ -160,7 +160,7 @@ func TestGenIPRestrictedX509Cert(t *testing.T) {
 }
 
 func TestExtractIPNetsFromIPRestrictedX509(t *testing.T) {
-	userPub, caCert, caPriv := setupX509Generator(t)
+	userPub, caCert, caPriv := setupX509Generator(t, testSignerPrivateKey)
 	netblock := net.IPNet{
 		IP:   net.ParseIP("127.0.0.0"),
 		Mask: net.CIDRMask(8, 32),
@@ -193,7 +193,7 @@ func TestExtractIPNetsFromIPRestrictedX509(t *testing.T) {
 }
 
 func TestExtractIPNetsFromIPRestrictedX509Fail(t *testing.T) {
-	_, caCert, _ := setupX509Generator(t)
+	_, caCert, _ := setupX509Generator(t, testSignerPrivateKey)
 	_, err := ExtractIPNetsFromIPRestrictedX509(caCert)
 	if err == nil {
 		t.Fatal("should have failed extension not found")

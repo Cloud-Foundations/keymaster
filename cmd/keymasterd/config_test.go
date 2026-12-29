@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/mldsa"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -50,10 +51,15 @@ func TestGenerateNewConfigInternal(t *testing.T) {
 func TestLoadSignersFromPemData(t *testing.T) {
 	//testSignerPrivateKey
 	state := RuntimeState{logger: testlogger.New(t)}
+	state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = true
+	var err error
 	//expect success just signer key
-	err := state.loadSignersFromPemData([]byte(testSignerPrivateKey), nil)
-	if err != nil {
-		t.Fatal(err)
+	successfulSigners := []string{testSignerPrivateKey, testMLDSA65PrivateKeySeedOnly}
+	for _, signerPem := range successfulSigners {
+		err := state.loadSignersFromPemData([]byte(signerPem), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	err = state.loadSignersFromPemData([]byte(testSignerPrivateKey), []byte(pkcs8Ed25519PrivateKey))
 	if err != nil {
@@ -139,5 +145,82 @@ func TesrParseExternalSigners(t *testing.T) {
 			t.Fatalf("should have failed wtih config=%+v", extConfig)
 		}
 	}
+}
 
+// Mostly Written by claude (opus 5.5)
+func TestValidatePrimarySigner(t *testing.T) {
+	// Nil signer must always fail
+	nilState := RuntimeState{logger: testlogger.New(t)}
+	if err := nilState.validatePrimarySigner(); err == nil {
+		t.Fatalf("nil signer should have failed validation")
+	}
+
+	testVectors := []struct {
+		name        string
+		privateKey  string
+		allowMLDSA  bool
+		expectValid bool
+	}{
+		{"rsa", testSignerPrivateKey, false, true},
+		{"rsa-mldsa-allowed", testSignerPrivateKey, true, true},
+		{"ecdsa-p384", pkcs8ecPrivateKey, false, true},
+		{"ed25519", pkcs8Ed25519PrivateKey, false, true},
+		{"mldsa65-not-allowed", testMLDSA65PrivateKeySeedOnly, false, false},
+		{"mldsa65-allowed", testMLDSA65PrivateKeySeedOnly, true, true},
+	}
+	for _, tv := range testVectors {
+		t.Run(tv.name, func(t *testing.T) {
+			signer, err := getSignerFromPEMBytes([]byte(tv.privateKey))
+			if err != nil {
+				t.Fatalf("cannot parse private key: %s", err)
+			}
+			//state := RuntimeState{Signer: signer}
+			state := RuntimeState{
+				Signer: signer,
+				logger: testlogger.New(t),
+			}
+
+			state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = tv.allowMLDSA
+			err = state.validatePrimarySigner()
+			if tv.expectValid && err != nil {
+				t.Fatalf("expected valid signer, got err=%s", err)
+			}
+			if !tv.expectValid && err == nil {
+				t.Fatalf("expected validation failure, got success")
+			}
+		})
+	}
+
+	t.Run("mldsa44-rejected-even-when-allowed", func(t *testing.T) {
+		key44, err := mldsa.GenerateKey(mldsa.MLDSA44())
+		if err != nil {
+			t.Fatalf("cannot generate mldsa44 key: %s", err)
+		}
+		state := RuntimeState{
+			Signer: key44,
+			logger: testlogger.New(t),
+		}
+		state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = true
+		if err := state.validatePrimarySigner(); err == nil {
+			t.Fatalf("expected ML-DSA-44 primary signer to be rejected")
+		}
+	})
+}
+
+func TestLoadSignersFromPemDataValidationFailureNoStateMutation(t *testing.T) {
+	state := RuntimeState{logger: testlogger.New(t)}
+	state.Config.Base.ExperimentalFeaturesConf.AllowMLDSAPrimarySigner = false
+	err := state.loadSignersFromPemData([]byte(testMLDSA65PrivateKeySeedOnly), []byte(pkcs8Ed25519PrivateKey))
+	if err == nil {
+		t.Fatalf("expected disallowed ML-DSA signer to fail loadSignersFromPemData")
+	}
+	if state.Signer != nil {
+		t.Fatalf("expected state.Signer to remain nil on validation failure")
+	}
+	if state.Ed25519Signer != nil {
+		t.Fatalf("expected state.Ed25519Signer to remain nil on validation failure")
+	}
+	if len(state.caCertDer) != 0 {
+		t.Fatalf("expected state.caCertDer to remain empty on validation failure, got %d", len(state.caCertDer))
+	}
 }
