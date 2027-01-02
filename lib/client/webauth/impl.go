@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/Cloud-Foundations/keymaster/lib/paths"
-	"github.com/go-jose/go-jose/v4"
-	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/go-jose/go-jose/v5"
+	"github.com/go-jose/go-jose/v5/jwt"
 	"golang.org/x/term"
 )
 

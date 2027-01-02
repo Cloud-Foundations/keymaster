@@ -80,6 +80,12 @@ FerrGHqvHsEiecRKJbs3idQVmy1CNwTuvpkWRvIj2BtamuKhZANiAATHX6b2L3WD
 IGODZM6zCMhJ4bfLYDt66LtwEiHpQEiftLqU2tZDYBrGLEcBCKKIsTw=
 -----END PRIVATE KEY-----`
 
+// copied from lib/certgen/certgen_test.go
+const testMLDSA65PrivateKeySeedOnly = `-----BEGIN PRIVATE KEY-----
+MDQCAQAwCwYJYIZIAWUDBAMSBCKAIP00ApgB3Hn8eQQZmAWwo+ZAKR/PvUVqkBrq
+1bogLdCJ
+-----END PRIVATE KEY-----`
+
 // This DB has user 'username' with password 'password'
 const userdbContent = `username:$2y$05$D4qQmZbWYqfgtGtez2EGdOkcNne40EdEznOqMvZegQypT8Jdz42Jy`
 
